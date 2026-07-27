@@ -1,0 +1,19 @@
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between px-8 py-6 border-b border-border bg-surface">
+      <div>
+        <h1 className="font-display font-semibold text-2xl text-text">{title}</h1>
+        {subtitle && <p className="text-sm text-text-muted mt-1">{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
