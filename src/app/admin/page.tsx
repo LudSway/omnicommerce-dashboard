@@ -1,0 +1,112 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiError, clearToken } from '@/lib/api';
+
+type Country = { code: string; name: string; currency: string; timezone: string; isActive: boolean };
+type Overview = { country: Country; metrics: { merchants: number; pendingReviews: number; orders: number; openFraudCases: number; auditEventsLast24Hours: number } };
+type Merchant = { id: string; name: string; email: string; phone?: string; merchantAccountType: string; verificationStatus: string; createdAt: string };
+type FraudCase = { id: string; caseReference: string; category: string; severity: string; status: string; summary: string; createdAt: string; assignedTo?: string };
+
+const MARKETS = [{ code: 'TG', label: 'Togo' }, { code: 'NG', label: 'Nigeria' }];
+
+function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
+  return <div className="rounded-xl border border-border bg-surface p-5">
+    <p className="text-sm text-text-muted">{label}</p>
+    <p className="mt-2 font-display text-3xl font-semibold text-text">{value.toLocaleString()}</p>
+    <p className="mt-1 text-xs text-text-faint">{hint}</p>
+  </div>;
+}
+
+export default function AdminPortalPage() {
+  const [countryCode, setCountryCode] = useState('TG');
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [merchants, setMerchants] = useState<Merchant[]>([]);
+  const [fraudCases, setFraudCases] = useState<FraudCase[]>([]);
+  const [tab, setTab] = useState<'merchants' | 'fraud'>('merchants');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const prefix = `/admin/countries/${countryCode}`;
+      const [o, m, f] = await Promise.all([
+        api.get<Overview>(`${prefix}/overview`),
+        api.get<Merchant[]>(`${prefix}/merchants`),
+        api.get<FraudCase[]>(`${prefix}/fraud-cases`),
+      ]);
+      setOverview(o); setMerchants(m); setFraudCases(f);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
+    } finally { setLoading(false); }
+  }, [countryCode]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  return <main className="min-h-screen bg-canvas">
+    <header className="border-b border-border bg-surface">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">OmniCommerce · Platform operations</p>
+          <h1 className="mt-1 font-display text-2xl font-bold text-text">Administration centre</h1>
+          <p className="mt-1 text-sm text-text-muted">Central oversight for country operations, merchants and risk.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="market" className="text-sm text-text-muted">Market</label>
+          <select id="market" value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className="input w-36">
+            {MARKETS.map((m) => <option key={m.code} value={m.code}>{m.label}</option>)}
+          </select>
+          <button className="btn-outline" onClick={() => void load()}>Refresh</button>
+        </div>
+      </div>
+    </header>
+    <div className="mx-auto max-w-7xl space-y-6 px-5 py-7">
+      {error && <div className="rounded-lg border border-danger/30 bg-danger-light p-4 text-sm text-danger">
+        <p className="font-semibold">Access or loading issue</p><p className="mt-1">{error}</p>
+        <p className="mt-2 text-xs">Sign in with an authorised platform administrator account. Country administrators must be assigned access to this market.</p>
+        <button className="mt-3 underline" onClick={() => { clearToken(); window.location.href = '/login'; }}>Sign in again</button>
+      </div>}
+      {loading ? <div className="rounded-xl border border-border bg-surface p-8 text-sm text-text-muted">Loading market operations…</div> : overview && <>
+        <section className="flex flex-wrap items-end justify-between gap-3">
+          <div><h2 className="font-display text-xl font-semibold text-text">{overview.country.name} operations</h2>
+            <p className="text-sm text-text-muted">{overview.country.code} · {overview.country.currency} · {overview.country.timezone}</p></div>
+          <span className={overview.country.isActive ? 'rounded-full bg-ok-light px-3 py-1 text-xs font-semibold text-ok' : 'rounded-full bg-warn-light px-3 py-1 text-xs font-semibold text-warn'}>{overview.country.isActive ? 'Market active' : 'Market inactive'}</span>
+        </section>
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Stat label="Merchants" value={overview.metrics.merchants} hint="Total registered operators"/>
+          <Stat label="Pending reviews" value={overview.metrics.pendingReviews} hint="Awaiting verification"/>
+          <Stat label="Orders" value={overview.metrics.orders} hint="Orders recorded"/>
+          <Stat label="Open fraud cases" value={overview.metrics.openFraudCases} hint="Require investigation"/>
+          <Stat label="Audit events" value={overview.metrics.auditEventsLast24Hours} hint="Last 24 hours"/>
+        </section>
+        <section className="overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div className="flex gap-2">
+              <button onClick={() => setTab('merchants')} className={tab === 'merchants' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Merchants</button>
+              <button onClick={() => setTab('fraud')} className={tab === 'fraud' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Fraud queue</button>
+            </div>
+            <span className="text-xs text-text-faint">Showing latest 100 records</span>
+          </div>
+          {tab === 'merchants' ? <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="bg-canvas text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-5 py-3">Merchant</th><th className="px-5 py-3">Type</th><th className="px-5 py-3">Verification</th><th className="px-5 py-3">Joined</th></tr></thead>
+              <tbody>{merchants.map((m) => <tr key={m.id} className="border-t border-border"><td className="px-5 py-4"><p className="font-medium text-text">{m.name}</p><p className="text-xs text-text-muted">{m.email} {m.phone ? '· ' + m.phone : ''}</p></td><td className="px-5 py-4 text-text-muted">{m.merchantAccountType.replaceAll('_', ' ')}</td><td className="px-5 py-4"><span className="rounded-full bg-canvas px-2.5 py-1 text-xs">{m.verificationStatus.replaceAll('_', ' ')}</span></td><td className="px-5 py-4 text-text-muted">{new Date(m.createdAt).toLocaleDateString()}</td></tr>)}
+                {!merchants.length && <tr><td colSpan={4} className="px-5 py-10 text-center text-text-muted">No merchants found for this market.</td></tr>}</tbody>
+            </table>
+          </div> : <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="bg-canvas text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-5 py-3">Case</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Severity</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Opened</th></tr></thead>
+              <tbody>{fraudCases.map((c) => <tr key={c.id} className="border-t border-border"><td className="px-5 py-4"><p className="font-medium text-text">{c.caseReference}</p><p className="max-w-sm truncate text-xs text-text-muted">{c.summary}</p></td><td className="px-5 py-4 text-text-muted">{c.category}</td><td className="px-5 py-4"><span className="rounded-full bg-warn-light px-2.5 py-1 text-xs">{c.severity}</span></td><td className="px-5 py-4 text-text-muted">{c.status.replaceAll('_', ' ')}</td><td className="px-5 py-4 text-text-muted">{new Date(c.createdAt).toLocaleDateString()}</td></tr>)}
+                {!fraudCases.length && <tr><td colSpan={5} className="px-5 py-10 text-center text-text-muted">No fraud cases recorded for this market.</td></tr>}</tbody>
+            </table>
+          </div>}
+        </section>
+        <section className="rounded-xl border border-border bg-surface p-5">
+          <h3 className="font-semibold text-text">Operational controls in this release</h3>
+          <p className="mt-2 text-sm leading-6 text-text-muted">Country-scoped overview, merchant visibility, order visibility, fraud case tracking and read-only audit history. Merchant approval actions, payment execution, payout approvals, document review and granular action permissions require their dedicated workflows before live operations.</p>
+        </section>
+      </>}
+    </div>
+  </main>;
+}
