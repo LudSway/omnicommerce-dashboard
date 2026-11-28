@@ -50,7 +50,7 @@ export default function AdminPortalPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">OmniCommerce · Platform operations</p>
           <h1 className="mt-1 font-display text-2xl font-bold text-text">Administration centre</h1>
-          <p className="mt-1 text-sm text-text-muted">Central oversight for country operations, merchants and risk.</p>
+          <p className="mt-1 text-sm text-text-muted">Central oversight for country operations, merchants and risk.</p><nav className="mt-3 flex flex-wrap gap-3 text-xs font-medium text-gold"><a href="/admin/verification" className="hover:underline">Merchant verification queue</a><a href="/admin/audit" className="hover:underline">Audit trail</a></nav>
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor="market" className="text-sm text-text-muted">Market</label>
