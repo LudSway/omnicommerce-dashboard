@@ -17,8 +17,6 @@ const LABELS: Record<string, string> = {
 const CHANNELS: { id: Channel; label: string; detail: string }[] = [
   { id: 'SMS', label: 'SMS', detail: 'Text message to customer phone' },
   { id: 'EMAIL', label: 'Email', detail: 'Email update to customer' },
-  { id: 'WHATSAPP', label: 'WhatsApp', detail: 'WhatsApp Business message' },
-  { id: 'PUSH', label: 'Push', detail: 'Browser or installed-app notification' },
 ];
 
 export default function NotificationsPage() {
@@ -67,7 +65,7 @@ export default function NotificationsPage() {
     <div className="p-8 max-w-5xl space-y-5">
       <div className="rounded-sm border border-border bg-surface px-4 py-3 text-sm text-text-muted">
         Each business controls its own notification stages and channels. Disabled stages never create customer notification jobs.
-        Message delivery requires the relevant SMS, email, WhatsApp or push provider to be connected.
+        SMS and email delivery are supported when the platform providers are configured. WhatsApp and push will be enabled in a later release.
       </div>
       {!canManage && <p className="text-sm text-warn bg-warn-light px-3 py-2">Only an owner or administrator can change these settings.</p>}
       {error && <p className="text-sm text-danger bg-danger-light px-3 py-2">{error}</p>}
