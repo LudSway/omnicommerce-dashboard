@@ -7,6 +7,7 @@ type Country = { code: string; name: string; currency: string; timezone: string;
 type Overview = { country: Country; metrics: { merchants: number; pendingReviews: number; orders: number; openFraudCases: number; auditEventsLast24Hours: number } };
 type Merchant = { id: string; name: string; email: string; phone?: string; merchantAccountType: string; verificationStatus: string; createdAt: string };
 type FraudCase = { id: string; caseReference: string; category: string; severity: string; status: string; summary: string; createdAt: string; assignedTo?: string };
+type AdminOrder = { id: string; orderNumber: string; status: string; total: string | number; createdAt: string; business: { name: string; currency: string }; customer: { name: string; phone: string }; payments: { status: string; method: string; amount: string | number }[] };
 
 const MARKETS = [{ code: 'TG', label: 'Togo' }, { code: 'NG', label: 'Nigeria' }];
 
@@ -23,7 +24,8 @@ export default function AdminPortalPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [fraudCases, setFraudCases] = useState<FraudCase[]>([]);
-  const [tab, setTab] = useState<'merchants' | 'fraud'>('merchants');
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [tab, setTab] = useState<'merchants' | 'orders' | 'fraud'>('merchants');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -31,12 +33,13 @@ export default function AdminPortalPage() {
     setLoading(true); setError('');
     try {
       const prefix = `/admin/countries/${countryCode}`;
-      const [o, m, f] = await Promise.all([
+      const [o, m, f, orderRows] = await Promise.all([
         api.get<Overview>(`${prefix}/overview`),
         api.get<Merchant[]>(`${prefix}/merchants`),
         api.get<FraudCase[]>(`${prefix}/fraud-cases`),
+        api.get<AdminOrder[]>(`${prefix}/orders`),
       ]);
-      setOverview(o); setMerchants(m); setFraudCases(f);
+      setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
     } finally { setLoading(false); }
@@ -84,6 +87,7 @@ export default function AdminPortalPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div className="flex gap-2">
               <button onClick={() => setTab('merchants')} className={tab === 'merchants' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Merchants</button>
+              <button onClick={() => setTab('orders')} className={tab === 'orders' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Transactions</button>
               <button onClick={() => setTab('fraud')} className={tab === 'fraud' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Fraud queue</button>
             </div>
             <span className="text-xs text-text-faint">Showing latest 100 records</span>
@@ -93,6 +97,12 @@ export default function AdminPortalPage() {
               <thead className="bg-canvas text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-5 py-3">Merchant</th><th className="px-5 py-3">Type</th><th className="px-5 py-3">Verification</th><th className="px-5 py-3">Joined</th></tr></thead>
               <tbody>{merchants.map((m) => <tr key={m.id} className="border-t border-border"><td className="px-5 py-4"><p className="font-medium text-text">{m.name}</p><p className="text-xs text-text-muted">{m.email} {m.phone ? '· ' + m.phone : ''}</p></td><td className="px-5 py-4 text-text-muted">{m.merchantAccountType.replaceAll('_', ' ')}</td><td className="px-5 py-4"><span className="rounded-full bg-canvas px-2.5 py-1 text-xs">{m.verificationStatus.replaceAll('_', ' ')}</span></td><td className="px-5 py-4 text-text-muted">{new Date(m.createdAt).toLocaleDateString()}</td></tr>)}
                 {!merchants.length && <tr><td colSpan={4} className="px-5 py-10 text-center text-text-muted">No merchants found for this market.</td></tr>}</tbody>
+            </table>
+          </div> : tab === 'orders' ? <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead className="bg-canvas text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Merchant</th><th className="px-5 py-3">Customer</th><th className="px-5 py-3">Amount</th><th className="px-5 py-3">Payment</th><th className="px-5 py-3">Status</th></tr></thead>
+              <tbody>{orders.map((o) => <tr key={o.id} className="border-t border-border"><td className="px-5 py-4"><p className="font-medium text-text">{o.orderNumber}</p><p className="text-xs text-text-muted">{new Date(o.createdAt).toLocaleDateString()}</p></td><td className="px-5 py-4 text-text-muted">{o.business.name}</td><td className="px-5 py-4"><p className="text-text">{o.customer.name}</p><p className="text-xs text-text-muted">{o.customer.phone}</p></td><td className="px-5 py-4 font-medium text-text">{o.business.currency} {Number(o.total).toLocaleString()}</td><td className="px-5 py-4 text-text-muted">{o.payments.map(p => p.status).join(', ') || 'No payment'}</td><td className="px-5 py-4 text-text-muted">{o.status.replaceAll('_', ' ')}</td></tr>)}
+                {!orders.length && <tr><td colSpan={6} className="px-5 py-10 text-center text-text-muted">No transactions found for this market.</td></tr>}</tbody>
             </table>
           </div> : <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
