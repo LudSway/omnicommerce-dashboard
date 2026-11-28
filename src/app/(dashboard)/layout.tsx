@@ -11,6 +11,7 @@ const NAV = [
   { href: '/orders', label: 'Orders', icon: 'receipt' },
   { href: '/products', label: 'Products', icon: 'box' },
   { href: '/customers', label: 'Customers', icon: 'users' },
+  { href: '/notifications', label: 'Notifications', icon: 'chat' },
   { href: '/settings', label: 'Settings', icon: 'gear' },
 ] as const;
 
