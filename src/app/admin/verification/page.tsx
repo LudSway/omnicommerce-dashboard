@@ -72,8 +72,8 @@ export default function MerchantReviewPage() {
           <div className="mt-4"><label className="mb-1 block text-xs font-medium text-text-muted">Review note / reason</label><textarea className="input min-h-20" value={notes[item.id] ?? ''} onChange={e=>setNotes(v=>({...v,[item.id]:e.target.value}))} placeholder="Record what you checked, outstanding items or reason for decision…"/></div>
           <div className="mt-4 flex flex-wrap gap-2">
             <button className="btn-gold" disabled={busy===item.id || !a} onClick={()=>void review(item.id,'APPROVED')}>{busy===item.id?'Saving…':'Approve'}</button>
-            <button className="btn-outline" disabled={busy===item.id} onClick={()=>void review(item.id,'NEEDS_MORE_INFORMATION')}>Request information</button>
-            <button className="btn-outline" disabled={busy===item.id} onClick={()=>void review(item.id,'REJECTED')}>Reject</button>
+            <button className="btn-ghost" disabled={busy===item.id} onClick={()=>void review(item.id,'NEEDS_MORE_INFORMATION')}>Request information</button>
+            <button className="btn-ghost" disabled={busy===item.id} onClick={()=>void review(item.id,'REJECTED')}>Reject</button>
           </div>
         </section>;
       })}
