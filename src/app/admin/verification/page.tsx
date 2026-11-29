@@ -16,6 +16,7 @@ type Application = {
 
 export default function MerchantReviewPage() {
   const [country, setCountry] = useState('TG');
+  const [markets, setMarkets] = useState<{code:string;name:string}[]>([{code:'TG',name:'Togo'},{code:'NG',name:'Nigeria'}]);
   const [items, setItems] = useState<Application[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
@@ -23,7 +24,14 @@ export default function MerchantReviewPage() {
   const [message, setMessage] = useState('');
   const load = useCallback(async () => {
     setError('');
-    try { setItems(await api.get<Application[]>(`/platform/countries/${country}/merchant-verifications`)); }
+    try {
+      const available = await api.get<{code:string;name:string}[]>('/admin/markets');
+      setMarkets(available);
+      const selected = available.some(m => m.code === country) ? country : available[0]?.code;
+      if (!selected) throw new Error('No active markets assigned to this administrator');
+      if (selected !== country) setCountry(selected);
+      setItems(await api.get<Application[]>(`/platform/countries/${selected}/merchant-verifications`));
+    }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not load the verification queue'); }
   }, [country]);
   useEffect(() => { void load(); }, [load]);
@@ -41,7 +49,7 @@ export default function MerchantReviewPage() {
   return <main className="min-h-screen bg-canvas">
     <header className="border-b border-border bg-surface px-5 py-5"><div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
       <div><a href="/admin" className="text-xs text-gold hover:underline">← Administration centre</a><h1 className="mt-2 font-display text-2xl font-bold text-text">Merchant verification queue</h1><p className="mt-1 text-sm text-text-muted">Review informal and registered sellers using the same risk-based standard.</p></div>
-      <select className="input w-36" value={country} onChange={e=>setCountry(e.target.value)}><option value="TG">Togo</option><option value="NG">Nigeria</option></select>
+      <select className="input w-36" value={country} onChange={e=>setCountry(e.target.value)}>{markets.map(m=><option key={m.code} value={m.code}>{m.name}</option>)}</select>
     </div></header>
     <div className="mx-auto max-w-5xl space-y-4 px-5 py-7">
       {error && <p className="rounded-lg bg-danger-light p-3 text-sm text-danger">{error}</p>}
