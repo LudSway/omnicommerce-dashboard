@@ -21,6 +21,7 @@ function Stat({ label, value, hint }: { label: string; value: number; hint: stri
 
 export default function AdminPortalPage() {
   const [countryCode, setCountryCode] = useState('TG');
+  const [markets, setMarkets] = useState(MARKETS.map(m => ({ ...m, currency: m.code === 'TG' ? 'XOF' : 'NGN', timezone: m.code === 'TG' ? 'Africa/Lome' : 'Africa/Lagos', isActive: true })));
   const [overview, setOverview] = useState<Overview | null>(null);
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [fraudCases, setFraudCases] = useState<FraudCase[]>([]);
@@ -33,13 +34,15 @@ export default function AdminPortalPage() {
     setLoading(true); setError('');
     try {
       const prefix = `/admin/countries/${countryCode}`;
-      const [o, m, f, orderRows] = await Promise.all([
+      const [o, m, f, orderRows, marketRows] = await Promise.all([
         api.get<Overview>(`${prefix}/overview`),
         api.get<Merchant[]>(`${prefix}/merchants`),
         api.get<FraudCase[]>(`${prefix}/fraud-cases`),
         api.get<AdminOrder[]>(`${prefix}/orders`),
+        api.get<Country[]>('/admin/markets'),
       ]);
-      setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows);
+      setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows); setMarkets(marketRows);
+      if (!marketRows.some((market) => market.code === countryCode) && marketRows[0]) setCountryCode(marketRows[0].code);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
     } finally { setLoading(false); }
@@ -58,7 +61,7 @@ export default function AdminPortalPage() {
         <div className="flex items-center gap-2">
           <label htmlFor="market" className="text-sm text-text-muted">Market</label>
           <select id="market" value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className="input w-36">
-            {MARKETS.map((m) => <option key={m.code} value={m.code}>{m.label}</option>)}
+            {markets.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
           </select>
           <button className="btn-outline" onClick={() => void load()}>Refresh</button>
         </div>
