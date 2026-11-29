@@ -33,16 +33,19 @@ export default function AdminPortalPage() {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const prefix = `/admin/countries/${countryCode}`;
-      const [o, m, f, orderRows, marketRows] = await Promise.all([
+      const marketRows = await api.get<Country[]>('/admin/markets');
+      setMarkets(marketRows);
+      const selectedCountry = marketRows.some((market) => market.code === countryCode) ? countryCode : marketRows[0]?.code;
+      if (!selectedCountry) throw new Error('No active markets are assigned to this administrator.');
+      if (selectedCountry !== countryCode) setCountryCode(selectedCountry);
+      const prefix = `/admin/countries/${selectedCountry}`;
+      const [o, m, f, orderRows] = await Promise.all([
         api.get<Overview>(`${prefix}/overview`),
         api.get<Merchant[]>(`${prefix}/merchants`),
         api.get<FraudCase[]>(`${prefix}/fraud-cases`),
         api.get<AdminOrder[]>(`${prefix}/orders`),
-        api.get<Country[]>('/admin/markets'),
       ]);
-      setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows); setMarkets(marketRows);
-      if (!marketRows.some((market) => market.code === countryCode) && marketRows[0]) setCountryCode(marketRows[0].code);
+      setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
     } finally { setLoading(false); }
