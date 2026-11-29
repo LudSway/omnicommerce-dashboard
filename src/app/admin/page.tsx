@@ -64,7 +64,7 @@ export default function AdminPortalPage() {
           <select id="market" value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className="input w-36">
             {markets.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
           </select>
-          <button className="btn-outline" onClick={() => void load()}>Refresh</button>
+          <button className="btn-ghost" onClick={() => void load()}>Refresh</button>
         </div>
       </div>
     </header>
