@@ -9,8 +9,6 @@ type Merchant = { id: string; name: string; email: string; phone?: string; merch
 type FraudCase = { id: string; caseReference: string; category: string; severity: string; status: string; summary: string; createdAt: string; assignedTo?: string };
 type AdminOrder = { id: string; orderNumber: string; status: string; total: string | number; createdAt: string; business: { name: string; currency: string }; customer: { name: string; phone: string }; payments: { status: string; method: string; amount: string | number }[] };
 
-const MARKETS = [{ code: 'TG', label: 'Togo' }, { code: 'NG', label: 'Nigeria' }];
-
 function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
   return <div className="rounded-xl border border-border bg-surface p-5">
     <p className="text-sm text-text-muted">{label}</p>
@@ -21,7 +19,7 @@ function Stat({ label, value, hint }: { label: string; value: number; hint: stri
 
 export default function AdminPortalPage() {
   const [countryCode, setCountryCode] = useState('TG');
-  const [markets, setMarkets] = useState(MARKETS.map(m => ({ ...m, currency: m.code === 'TG' ? 'XOF' : 'NGN', timezone: m.code === 'TG' ? 'Africa/Lome' : 'Africa/Lagos', isActive: true })));
+  const [markets, setMarkets] = useState<Country[]>([{ code: 'TG', name: 'Togo', currency: 'XOF', timezone: 'Africa/Lome', isActive: true }, { code: 'NG', name: 'Nigeria', currency: 'NGN', timezone: 'Africa/Lagos', isActive: true }]);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [fraudCases, setFraudCases] = useState<FraudCase[]>([]);
