@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, clearAdminToken } from '@/lib/api';
 
 type Application = {
   id: string; name: string; email: string; phone?: string; verificationStatus: string;
