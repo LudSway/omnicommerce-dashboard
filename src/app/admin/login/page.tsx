@@ -26,7 +26,7 @@ export default function PlatformAdminLoginPage() {
       const response = await api.post<LoginResponse>('/admin/auth/login', {
         email: email.trim(),
         password,
-        totpCode: totpCode.replace(/\\s/g, ''),
+        totpCode: totpCode.replace(/\s/g, ''),
       }, { auth: false });
       saveAdminToken(response.accessToken);
       router.replace('/admin');
@@ -45,7 +45,7 @@ export default function PlatformAdminLoginPage() {
       <form onSubmit={submit} className="mt-7 space-y-4">
         <label className="block"><span className="label">Administrator email</span><input className="input" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} /></label>
         <label className="block"><span className="label">Password</span><input className="input" type="password" autoComplete="current-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)} /></label>
-        <label className="block"><span className="label">Authenticator code</span><input className="input tracking-[0.35em]" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="000000" value={totpCode} onChange={e=>setTotpCode(e.target.value.replace(/\\D/g,'').slice(0,6))} /></label>
+        <label className="block"><span className="label">Authenticator code</span><input className="input tracking-[0.35em]" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="000000" value={totpCode} onChange={e=>setTotpCode(e.target.value.replace(/\D/g,'').slice(0,6))} /></label>
         {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <button className="btn-primary w-full" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in securely'}</button>
       </form>
