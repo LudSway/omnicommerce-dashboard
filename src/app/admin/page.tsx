@@ -45,7 +45,8 @@ export default function AdminPortalPage() {
       ]);
       setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) { clearAdminToken(); window.location.href = '/admin/login'; return; }\n      setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
+      if (e instanceof ApiError && e.status === 401) { clearAdminToken(); window.location.href = '/admin/login'; return; }
+      setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
     } finally { setLoading(false); }
   }, [countryCode]);
 
