@@ -55,7 +55,7 @@ export const api = {
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
 
-export function saveToken(token: string) {
+export function getAdminToken() {\n  if (typeof window === 'undefined') return null;\n  return window.localStorage.getItem('omnicommerce_admin_token');\n}\n\nexport function saveAdminToken(token: string) {\n  window.localStorage.setItem('omnicommerce_admin_token', token);\n}\n\nexport function clearAdminToken() {\n  window.localStorage.removeItem('omnicommerce_admin_token');\n}\n\nexport function saveToken(token: string) {
   window.localStorage.setItem('omnicommerce_token', token);
 }
 
