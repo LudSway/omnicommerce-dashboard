@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, clearAdminToken } from '@/lib/api';
 
 type Event = { id:string; actorEmail:string; actorRole:string; countryCode?:string; action:string; resourceType:string; resourceId:string; reason?:string; before?:unknown; after?:unknown; createdAt:string };
 
 export default function AuditTrailPage() {
   const [country,setCountry]=useState('TG'); const [events,setEvents]=useState<Event[]>([]); const [markets,setMarkets]=useState<{code:string;name:string}[]>([{code:'TG',name:'Togo'},{code:'NG',name:'Nigeria'}]);
   const [error,setError]=useState(''); const [loading,setLoading]=useState(true);
-  const load=useCallback(async()=>{setLoading(true);setError('');try{const available=await api.get<{code:string;name:string}[]>('/admin/markets');setMarkets(available);const selected=available.some(m=>m.code===country)?country:available[0]?.code;if(!selected)throw new Error('No active markets assigned to this administrator');if(selected!==country)setCountry(selected);setEvents(await api.get<Event[]>(`/admin/countries/${selected}/audit-events?limit=100`));}catch(e){setError(e instanceof ApiError?e.message:'Unable to load audit events');}finally{setLoading(false);}},[country]);
+  const load=useCallback(async()=>{setLoading(true);setError('');try{const available=await api.get<{code:string;name:string}[]>('/admin/markets');setMarkets(available);const selected=available.some(m=>m.code===country)?country:available[0]?.code;if(!selected)throw new Error('No active markets assigned to this administrator');if(selected!==country)setCountry(selected);setEvents(await api.get<Event[]>(`/admin/countries/${selected}/audit-events?limit=100`));}catch(e){if(e instanceof ApiError && e.status===401){clearAdminToken();window.location.href='/admin/login';return;}setError(e instanceof ApiError?e.message:'Unable to load audit events');}finally{setLoading(false);}},[country]);
   useEffect(()=>{void load();},[load]);
   return <main className="min-h-screen bg-canvas"><header className="border-b border-border bg-surface px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><div><a href="/admin" className="text-xs text-gold hover:underline">← Administration centre</a><h1 className="mt-2 font-display text-2xl font-bold text-text">Administrator audit trail</h1><p className="mt-1 text-sm text-text-muted">Read-only record of privileged actions.</p></div><select className="input w-36" value={country} onChange={e=>setCountry(e.target.value)}>{markets.map(m=><option key={m.code} value={m.code}>{m.name}</option>)}</select></div></header>
   <div className="mx-auto max-w-6xl px-5 py-7">{error&&<p className="mb-4 rounded-lg bg-danger-light p-3 text-sm text-danger">{error}</p>}
