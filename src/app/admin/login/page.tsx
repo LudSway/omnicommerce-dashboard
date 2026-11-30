@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, ApiError, saveAdminToken } from '@/lib/api';
+import { api, ApiError, saveAdminToken, saveAdminProfile } from '@/lib/api';
 
 type LoginResponse = {
   accessToken: string;
@@ -29,7 +29,10 @@ export default function PlatformAdminLoginPage() {
         totpCode: totpCode.replace(/\s/g, ''),
       }, { auth: false });
       saveAdminToken(response.accessToken);
-      router.replace('/admin');
+      saveAdminProfile(response.admin);
+      if (response.admin.role === 'AUDITOR') router.replace('/admin/audit');
+      else if (response.admin.role === 'MERCHANT_REVIEWER') router.replace('/admin/verification');
+      else router.replace('/admin');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to sign in. Please try again.');
     } finally {
