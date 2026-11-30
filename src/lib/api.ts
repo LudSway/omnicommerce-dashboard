@@ -22,8 +22,25 @@ export function saveAdminToken(token: string) {
   window.localStorage.setItem('omnicommerce_admin_token', token);
 }
 
+export type AdminProfile = { id: string; email: string; role: string; countryCodes: string[] };
+
+export function saveAdminProfile(profile: AdminProfile) {
+  window.localStorage.setItem('omnicommerce_admin_profile', JSON.stringify(profile));
+}
+
+export function getAdminProfile(): AdminProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem('omnicommerce_admin_profile');
+    return raw ? JSON.parse(raw) as AdminProfile : null;
+  } catch {
+    return null;
+  }
+}
+
 export function clearAdminToken() {
   window.localStorage.removeItem('omnicommerce_admin_token');
+  window.localStorage.removeItem('omnicommerce_admin_profile');
 }
 
 async function request<T>(
