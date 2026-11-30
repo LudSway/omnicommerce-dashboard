@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, clearToken } from '@/lib/api';
+import { api, ApiError, clearAdminToken } from '@/lib/api';
 
 type Country = { code: string; name: string; currency: string; timezone: string; isActive: boolean };
 type Overview = { country: Country; metrics: { merchants: number; pendingReviews: number; orders: number; openFraudCases: number; auditEventsLast24Hours: number } };
@@ -45,7 +45,7 @@ export default function AdminPortalPage() {
       ]);
       setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
+      if (e instanceof ApiError && e.status === 401) { clearAdminToken(); window.location.href = '/admin/login'; return; }\n      setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
     } finally { setLoading(false); }
   }, [countryCode]);
 
@@ -72,7 +72,7 @@ export default function AdminPortalPage() {
       {error && <div className="rounded-lg border border-danger/30 bg-danger-light p-4 text-sm text-danger">
         <p className="font-semibold">Access or loading issue</p><p className="mt-1">{error}</p>
         <p className="mt-2 text-xs">Sign in with an authorised platform administrator account. Country administrators must be assigned access to this market.</p>
-        <button className="mt-3 underline" onClick={() => { clearToken(); window.location.href = '/login'; }}>Sign in again</button>
+        <button className="mt-3 underline" onClick={() => { clearAdminToken(); window.location.href = '/admin/login'; }}>Sign in again</button>
       </div>}
       {loading ? <div className="rounded-xl border border-border bg-surface p-8 text-sm text-text-muted">Loading market operations…</div> : overview && <>
         <section className="flex flex-wrap items-end justify-between gap-3">
