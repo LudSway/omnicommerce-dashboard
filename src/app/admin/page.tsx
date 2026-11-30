@@ -66,6 +66,7 @@ export default function AdminPortalPage() {
             {markets.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
           </select>
           <button className="btn-ghost" onClick={() => void load()}>Refresh</button>
+          <button className="btn-ghost" onClick={() => { clearAdminToken(); window.location.href = '/admin/login'; }}>Sign out</button>
         </div>
       </div>
     </header>
