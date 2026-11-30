@@ -13,15 +13,28 @@ function getToken(): string | null {
   return window.localStorage.getItem('omnicommerce_token');
 }
 
+export function getAdminToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem('omnicommerce_admin_token');
+}
+
+export function saveAdminToken(token: string) {
+  window.localStorage.setItem('omnicommerce_admin_token', token);
+}
+
+export function clearAdminToken() {
+  window.localStorage.removeItem('omnicommerce_admin_token');
+}
+
 async function request<T>(
   path: string,
   options: { method?: string; body?: unknown; auth?: boolean } = {},
 ): Promise<T> {
   const { method = 'GET', body, auth = true } = options;
-
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (auth) {
-    const token = getToken();
+    const isPlatformAdminPath = path.startsWith('/admin/') || path.startsWith('/platform/');
+    const token = isPlatformAdminPath ? getAdminToken() : getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
@@ -55,7 +68,7 @@ export const api = {
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
 
-export function getAdminToken() {\n  if (typeof window === 'undefined') return null;\n  return window.localStorage.getItem('omnicommerce_admin_token');\n}\n\nexport function saveAdminToken(token: string) {\n  window.localStorage.setItem('omnicommerce_admin_token', token);\n}\n\nexport function clearAdminToken() {\n  window.localStorage.removeItem('omnicommerce_admin_token');\n}\n\nexport function saveToken(token: string) {
+export function saveToken(token: string) {
   window.localStorage.setItem('omnicommerce_token', token);
 }
 
