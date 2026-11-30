@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, clearAdminToken } from '@/lib/api';
+import { api, ApiError, clearAdminToken, getAdminProfile } from '@/lib/api';
 
 type Country = { code: string; name: string; currency: string; timezone: string; isActive: boolean };
 type Overview = { country: Country; metrics: { merchants: number; pendingReviews: number; orders: number; openFraudCases: number; auditEventsLast24Hours: number } };
@@ -25,12 +25,23 @@ export default function AdminPortalPage() {
   const [fraudCases, setFraudCases] = useState<FraudCase[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [tab, setTab] = useState<'merchants' | 'orders' | 'fraud'>('merchants');
+  const [role, setRole] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
+      const profile = getAdminProfile();
+      if (!profile) { clearAdminToken(); window.location.href = '/admin/login'; return; }
+      const currentRole = profile.role;
+      setRole(currentRole);
+      if (currentRole === 'AUDITOR') { window.location.href = '/admin/audit'; return; }
+      if (currentRole === 'MERCHANT_REVIEWER') { window.location.href = '/admin/verification'; return; }
+      const canOverview = ['SUPER_ADMIN', 'COUNTRY_ADMIN', 'OPERATIONS_OFFICER', 'FINANCE_OFFICER', 'FRAUD_ANALYST'].includes(currentRole);
+      const canMerchants = ['SUPER_ADMIN', 'COUNTRY_ADMIN', 'OPERATIONS_OFFICER', 'CUSTOMER_SUPPORT'].includes(currentRole);
+      const canFraud = ['SUPER_ADMIN', 'COUNTRY_ADMIN', 'FRAUD_ANALYST'].includes(currentRole);
+      const canOrders = ['SUPER_ADMIN', 'COUNTRY_ADMIN', 'FINANCE_OFFICER', 'OPERATIONS_OFFICER', 'CUSTOMER_SUPPORT'].includes(currentRole);
       const marketRows = await api.get<Country[]>('/admin/markets');
       setMarkets(marketRows);
       const selectedCountry = marketRows.some((market) => market.code === countryCode) ? countryCode : marketRows[0]?.code;
@@ -38,12 +49,14 @@ export default function AdminPortalPage() {
       if (selectedCountry !== countryCode) setCountryCode(selectedCountry);
       const prefix = `/admin/countries/${selectedCountry}`;
       const [o, m, f, orderRows] = await Promise.all([
-        api.get<Overview>(`${prefix}/overview`),
-        api.get<Merchant[]>(`${prefix}/merchants`),
-        api.get<FraudCase[]>(`${prefix}/fraud-cases`),
-        api.get<AdminOrder[]>(`${prefix}/orders`),
+        canOverview ? api.get<Overview>(`${prefix}/overview`) : Promise.resolve(null),
+        canMerchants ? api.get<Merchant[]>(`${prefix}/merchants`) : Promise.resolve([]),
+        canFraud ? api.get<FraudCase[]>(`${prefix}/fraud-cases`) : Promise.resolve([]),
+        canOrders ? api.get<AdminOrder[]>(`${prefix}/orders`) : Promise.resolve([]),
       ]);
       setOverview(o); setMerchants(m); setFraudCases(f); setOrders(orderRows);
+      if (!canMerchants && canOrders) setTab('orders');
+      else if (!canMerchants && !canOrders && canFraud) setTab('fraud');
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { clearAdminToken(); window.location.href = '/admin/login'; return; }
       setError(e instanceof ApiError ? e.message : 'Unable to load the administration workspace.');
@@ -76,7 +89,8 @@ export default function AdminPortalPage() {
         <p className="mt-2 text-xs">Sign in with an authorised platform administrator account. Country administrators must be assigned access to this market.</p>
         <button className="mt-3 underline" onClick={() => { clearAdminToken(); window.location.href = '/admin/login'; }}>Sign in again</button>
       </div>}
-      {loading ? <div className="rounded-xl border border-border bg-surface p-8 text-sm text-text-muted">Loading market operations…</div> : overview && <>
+      {loading ? <div className="rounded-xl border border-border bg-surface p-8 text-sm text-text-muted">Loading market operations…</div> : <>
+        {overview ? <>
         <section className="flex flex-wrap items-end justify-between gap-3">
           <div><h2 className="font-display text-xl font-semibold text-text">{overview.country.name} operations</h2>
             <p className="text-sm text-text-muted">{overview.country.code} · {overview.country.currency} · {overview.country.timezone}</p></div>
@@ -89,12 +103,13 @@ export default function AdminPortalPage() {
           <Stat label="Open fraud cases" value={overview.metrics.openFraudCases} hint="Require investigation"/>
           <Stat label="Audit events" value={overview.metrics.auditEventsLast24Hours} hint="Last 24 hours"/>
         </section>
+        </> : <section><h2 className="font-display text-xl font-semibold text-text">{markets.find((market) => market.code === countryCode)?.name ?? 'Market'} operations</h2><p className="text-sm text-text-muted">Your assigned operational workspace</p></section>}
         <section className="overflow-hidden rounded-xl border border-border bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div className="flex gap-2">
-              <button onClick={() => setTab('merchants')} className={tab === 'merchants' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Merchants</button>
-              <button onClick={() => setTab('orders')} className={tab === 'orders' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Transactions</button>
-              <button onClick={() => setTab('fraud')} className={tab === 'fraud' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Fraud queue</button>
+              {['SUPER_ADMIN', 'COUNTRY_ADMIN', 'OPERATIONS_OFFICER', 'CUSTOMER_SUPPORT'].includes(role) && <button onClick={() => setTab('merchants')} className={tab === 'merchants' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Merchants</button>}
+              {['SUPER_ADMIN', 'COUNTRY_ADMIN', 'FINANCE_OFFICER', 'OPERATIONS_OFFICER', 'CUSTOMER_SUPPORT'].includes(role) && <button onClick={() => setTab('orders')} className={tab === 'orders' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Transactions</button>}
+              {['SUPER_ADMIN', 'COUNTRY_ADMIN', 'FRAUD_ANALYST'].includes(role) && <button onClick={() => setTab('fraud')} className={tab === 'fraud' ? 'rounded-md bg-text px-3 py-2 text-sm font-medium text-surface' : 'rounded-md px-3 py-2 text-sm text-text-muted hover:bg-canvas'}>Fraud queue</button>}
             </div>
             <span className="text-xs text-text-faint">Showing latest 100 records</span>
           </div>
