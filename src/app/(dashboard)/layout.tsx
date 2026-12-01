@@ -13,6 +13,7 @@ const NAV = [
   { href: '/customers', label: 'Customers', icon: 'users' },
   { href: '/notifications', label: 'Notifications', icon: 'chat' },
   { href: '/settings', label: 'Settings', icon: 'gear' },
+  { href: '/verification', label: 'Verification', icon: 'gear' },
 ] as const;
 
 function Icon({ name }: { name: string }) {
