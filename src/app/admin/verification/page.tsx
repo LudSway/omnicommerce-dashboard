@@ -5,7 +5,7 @@ import { api, ApiError, clearAdminToken } from '@/lib/api';
 
 type Application = {
   id: string; name: string; email: string; phone?: string; verificationStatus: string;
-  verificationSubmittedAt?: string; verificationApplication?: {
+  verificationSubmittedAt?: string; verificationDocuments?: { id: string; type: string; fileName: string; status: string }[]; verificationApplication?: {
     legalBusinessName: string; registrationNumber?: string; businessType: string; ownerFullName: string;
     ownerEmail: string; ownerPhone: string; country: string; operatingAddress: string;
     websiteOrSocialUrl?: string; identityDocumentRef: string; businessDocumentRef?: string;
@@ -35,6 +35,19 @@ export default function MerchantReviewPage() {
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not load the verification queue'); }
   }, [country]);
   useEffect(() => { void load(); }, [load]);
+
+  async function openDocument(businessId: string, documentId: string) {
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) { setError('Allow pop-ups to open the secure document preview.'); return; }
+    tab.opener = null;
+    try {
+      const result = await api.get<{ downloadUrl: string }>(`/platform/countries/${country}/merchant-verifications/${businessId}/documents/${documentId}/download-url`);
+      tab.location.href = result.downloadUrl;
+    } catch (e) {
+      tab.close();
+      setError(e instanceof ApiError ? e.message : 'Unable to open the private document');
+    }
+  }
 
   async function review(id: string, status: 'APPROVED' | 'NEEDS_MORE_INFORMATION' | 'REJECTED') {
     setBusy(id); setError(''); setMessage('');
@@ -67,7 +80,7 @@ export default function MerchantReviewPage() {
             <div><p className="text-xs text-text-faint">Registration number</p><p className="text-sm text-text">{a.registrationNumber ?? 'Not supplied — assess under individual seller rules'}</p></div>
             <div><p className="text-xs text-text-faint">Settlement details</p><p className="text-sm text-text">{[a.settlementName,a.settlementProvider,a.settlementAccountLast4].filter(Boolean).join(' · ') || 'Not supplied'}</p></div>
             <div><p className="text-xs text-text-faint">Suppliers / logistics</p><p className="text-sm text-text">{[...a.supplierCountries,...a.logisticsProviders].join(' · ') || 'Not supplied'}</p></div>
-            <div className="sm:col-span-2 rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-text">Private document references</p><p className="mt-1 break-all text-xs text-text-muted">Identity: {a.identityDocumentRef}</p><p className="break-all text-xs text-text-muted">Business: {a.businessDocumentRef ?? 'Not supplied'}</p><p className="break-all text-xs text-text-muted">Address: {a.proofOfAddressRef ?? 'Not supplied'}</p><p className="mt-2 text-xs text-warn">References only. Secure private file access and identity checks must be completed before approval.</p></div>
+            <div className="sm:col-span-2 rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-text">Verification documents</p><div className="mt-2 space-y-2">{(item.verificationDocuments ?? []).map(doc => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface px-3 py-2"><div><p className="text-sm text-text">{doc.fileName}</p><p className="text-xs text-text-muted">{doc.type.replaceAll('_',' ')} · {doc.status.replaceAll('_',' ')}</p></div><button className="btn-ghost text-xs" disabled={doc.status !== 'UPLOADED'} onClick={()=>void openDocument(item.id,doc.id)}>Open securely</button></div>)}{!(item.verificationDocuments ?? []).length && <p className="text-xs text-text-muted">No uploaded documents recorded.</p>}</div><p className="mt-2 text-xs text-warn">Document access is temporary and audited. Review the document itself before making a decision.</p></div>
           </div> : <p className="mt-4 text-sm text-text-muted">Application details are not available.</p>}
           <div className="mt-4"><label className="mb-1 block text-xs font-medium text-text-muted">Review note / reason</label><textarea className="input min-h-20" value={notes[item.id] ?? ''} onChange={e=>setNotes(v=>({...v,[item.id]:e.target.value}))} placeholder="Record what you checked, outstanding items or reason for decision…"/></div>
           <div className="mt-4 flex flex-wrap gap-2">
