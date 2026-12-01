@@ -36,7 +36,20 @@ export default function MerchantReviewPage() {
   }, [country]);
   useEffect(() => { void load(); }, [load]);
 
-  async function openDocument(businessId: string, documentId: string) {\n    const tab = window.open('about:blank', '_blank');\n    if (!tab) { setError('Allow pop-ups to open the secure document preview.'); return; }\n    tab.opener = null;\n    try {\n      const result = await api.get<{ downloadUrl: string }>(`/platform/countries/${country}/merchant-verifications/${businessId}/documents/${documentId}/download-url`);\n      tab.location.href = result.downloadUrl;\n    } catch (e) { tab.close(); setError(e instanceof ApiError ? e.message : 'Unable to open the private document'); }\n  }\n\n  async function review(id: string, status: 'APPROVED' | 'NEEDS_MORE_INFORMATION' | 'REJECTED') {
+  async function openDocument(businessId: string, documentId: string) {
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) { setError('Allow pop-ups to open the secure document preview.'); return; }
+    tab.opener = null;
+    try {
+      const result = await api.get<{ downloadUrl: string }>(`/platform/countries/${country}/merchant-verifications/${businessId}/documents/${documentId}/download-url`);
+      tab.location.href = result.downloadUrl;
+    } catch (e) {
+      tab.close();
+      setError(e instanceof ApiError ? e.message : 'Unable to open the private document');
+    }
+  }
+
+  async function review(id: string, status: 'APPROVED' | 'NEEDS_MORE_INFORMATION' | 'REJECTED') {
     setBusy(id); setError(''); setMessage('');
     try {
       await api.patch(`/platform/countries/${country}/merchant-verifications/${id}`, { status, note: notes[id] ?? '' });
