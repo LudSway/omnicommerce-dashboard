@@ -13,15 +13,45 @@ function getToken(): string | null {
   return window.localStorage.getItem('omnicommerce_token');
 }
 
+export function getAdminToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem('omnicommerce_admin_token');
+}
+
+export function saveAdminToken(token: string) {
+  window.localStorage.setItem('omnicommerce_admin_token', token);
+}
+
+export type AdminProfile = { id: string; email: string; role: string; countryCodes: string[] };
+
+export function saveAdminProfile(profile: AdminProfile) {
+  window.localStorage.setItem('omnicommerce_admin_profile', JSON.stringify(profile));
+}
+
+export function getAdminProfile(): AdminProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem('omnicommerce_admin_profile');
+    return raw ? JSON.parse(raw) as AdminProfile : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAdminToken() {
+  window.localStorage.removeItem('omnicommerce_admin_token');
+  window.localStorage.removeItem('omnicommerce_admin_profile');
+}
+
 async function request<T>(
   path: string,
   options: { method?: string; body?: unknown; auth?: boolean } = {},
 ): Promise<T> {
   const { method = 'GET', body, auth = true } = options;
-
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (auth) {
-    const token = getToken();
+    const isPlatformAdminPath = path.startsWith('/admin/') || path.startsWith('/platform/');
+    const token = isPlatformAdminPath ? getAdminToken() : getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
